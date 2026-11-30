@@ -72,7 +72,7 @@ def images_for(dataset, cond, val, valid):
     cache = S / 'cache'
     cache.mkdir(exist_ok=True)
     key = hashlib.sha256(json.dumps([dataset, cond, [(r.get('path'), r.get('abs')) for r in val],
-                                     sha(M / 'src/maritime_robust/degradations.py'), 991]).encode()).hexdigest()[:16]
+                                     sha(M / 'src/prism/degradations.py'), 991]).encode()).hexdigest()[:16]
     p = cache / f'{dataset}_{cond}_{key}.npy'
     if p.is_file():
         return np.load(p, mmap_mode='r')

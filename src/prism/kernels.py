@@ -71,7 +71,7 @@ class FieldEstimator(nn.Module):
         nn.init.zeros_(self.b_head[-1].weight)
         # A bias of -6 (softplus ~ 0.0025) has gradient 2.5e-3, and was measured
         # to leave the head parked at zero for 12k steps: predicted sigma 0.000,
-        # correlation with the truth negative (scripts/cifar_field_blurdiff.py).
+        # correlation with the truth negative (internal kernel-diff probe).
         # Start where softplus' is O(1) instead, at the prior's own mean width.
         nn.init.constant_(self.b_head[-1].bias, -0.2)   # softplus ~ 0.6 px
         self.b_head[-1].bias.data[2] = 0.0               # theta = pi/2, prior mean
