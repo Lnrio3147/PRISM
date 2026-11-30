@@ -1,4 +1,4 @@
-"""Contract tests for the frozen T0 field augmentation (delivery phase)."""
+"""Contract tests for the frozen PRISM field augmentation (delivery phase)."""
 from __future__ import annotations
 
 import json
@@ -13,10 +13,10 @@ PROJECT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT / "src"))
 sys.path.insert(0, str(PROJECT / "scripts"))
 
-from maritime_robust import t0_field as T  # noqa: E402
+from prism import render as T  # noqa: E402
 
-BANK = T.DEFAULT_BANK
-needs_bank = pytest.mark.skipif(not BANK.is_file(), reason="frozen T0 bank not present")
+BANK = T.DEFAULT_FIELD_BANK
+needs_bank = pytest.mark.skipif(not BANK.is_file(), reason="frozen PRISM bank not present")
 
 
 # ------------------------------------------------------------------- prior --
@@ -66,7 +66,7 @@ def test_render_matches_frozen_fieldbank_reference():
     import maritime_main as mm
 
     bank = T.load_bank(BANK)
-    aug = T.T0FieldAugment(bank)
+    aug = T.PRISMCompositor(bank)
     reference = mm.FieldBank(BANK, device="cpu")
     rng = np.random.default_rng(0)
     clean = torch.from_numpy(rng.random((3, 3, 64, 64), dtype=np.float32))
@@ -78,7 +78,7 @@ def test_render_matches_frozen_fieldbank_reference():
 
 @needs_bank
 def test_degrade_is_deterministic_in_range_and_respects_probability():
-    aug = T.T0FieldAugment(bank_path=BANK)
+    aug = T.PRISMCompositor(bank_path=BANK)
     image = np.random.default_rng(1).random((48, 64, 3), dtype=np.float32)
     a = aug.degrade_array(image, seed=7, probability=1.0)
     b = aug.degrade_array(image, seed=7, probability=1.0)
@@ -93,7 +93,7 @@ def test_degrade_is_deterministic_in_range_and_respects_probability():
 @needs_bank
 def test_degrade_pil_roundtrip():
     from PIL import Image
-    aug = T.T0FieldAugment(bank_path=BANK)
+    aug = T.PRISMCompositor(bank_path=BANK)
     image = Image.fromarray(np.random.default_rng(2).integers(
         0, 256, (32, 32, 3), dtype=np.uint8))
     out = aug.degrade_pil(image, seed=11, probability=1.0)
@@ -102,6 +102,6 @@ def test_degrade_pil_roundtrip():
 
 
 def test_invalid_probability_rejected():
-    aug = T.T0FieldAugment(bank=T.sample_prior_fields(seed=1, n_fields=3, grid=8))
+    aug = T.PRISMCompositor(bank=T.sample_prior_fields(seed=1, n_fields=3, grid=8))
     with pytest.raises(ValueError):
         aug.degrade_array(np.zeros((8, 8, 3), np.float32), seed=1, probability=1.5)

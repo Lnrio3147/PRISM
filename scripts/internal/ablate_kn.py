@@ -3,7 +3,7 @@
 
 Does not modify any existing script. Reuses ablate_train.py's data, augmentation,
 optimizer, AMP and evaluation code paths; only the field operator changes.
-Arms: clean | blurnoise | konly | nonly | indepkn | sdfc | spatial2
+Arms: clean | blurnoise | konly | nonly | indepkn | prism | spatial2
 """
 import os
 os.environ['PYTHONDONTWRITEBYTECODE'] = '1'
@@ -25,10 +25,10 @@ import sys
 sys.path[:0] = sys_dir
 import ablate_train as at
 import run_external as base
-from maritime_robust.t0_field import T0FieldAugment, BANK_SHA256, load_bank, DEFAULT_BANK
-from maritime_robust.cifar_field_estimator import gaussian_kernels
+from prism.render import PRISMCompositor, FIELD_BANK_SHA256, load_bank, DEFAULT_FIELD_BANK
+from prism.kernels import gaussian_kernels
 
-ARMS = ['clean', 'blurnoise', 'konly', 'nonly', 'indepkn', 'sdfc', 'spatial2']
+ARMS = ['clean', 'blurnoise', 'konly', 'nonly', 'indepkn', 'prism', 'spatial2']
 PERM_SEED = 20261124
 sha = base.sha
 seed = base.seed
@@ -42,7 +42,7 @@ class NoopField:
 
 class KNField:
     def __init__(self, mode, perm=None):
-        bank = load_bank(DEFAULT_BANK, BANK_SHA256)
+        bank = load_bank(DEFAULT_FIELD_BANK, FIELD_BANK_SHA256)
         self.k = torch.as_tensor(bank['K'], dtype=torch.float32)
         self.n = torch.as_tensor(bank['N'], dtype=torch.float32)
         self.sigma = torch.as_tensor(bank['sigma'], dtype=torch.float32)
@@ -77,9 +77,9 @@ def build_operator(arm):
         return NoopField()
     if arm == 'spatial2':
         return at.SpatialField()
-    if arm == 'sdfc':
-        return T0FieldAugment(device='cpu', expect_sha256=BANK_SHA256)
-    n = int(load_bank(DEFAULT_BANK, BANK_SHA256)['K'].shape[0])
+    if arm == 'prism':
+        return PRISMCompositor(device='cpu', expect_sha256=FIELD_BANK_SHA256)
+    n = int(load_bank(DEFAULT_FIELD_BANK, FIELD_BANK_SHA256)['K'].shape[0])
     perm = torch.as_tensor(np.random.default_rng(PERM_SEED).permutation(n))
     return KNField(arm, perm if arm == 'indepkn' else None)
 
@@ -134,7 +134,7 @@ def main(a):
     at.fields_for = lambda arm: 2
     protocol = {'arm': a.arm, 'seed': a.seed, 'epochs': a.epochs, 'tag': a.tag,
                 'smoke_data': a.smoke_data, 'gate_probability': 0.5, 'fields_composed': 2,
-                'bank_sha256': BANK_SHA256, 'backbone': 'resnet50',
+                'bank_sha256': FIELD_BANK_SHA256, 'backbone': 'resnet50',
                 'pretrained_weight_path': str(weights), 'pretrained_weight_sha256': sha(weights),
                 'initial_state_sha256': init, 'trainable_count': sum(p.numel() for p in hh + bb),
                 'runner_sha256': sha(__file__), 'ablate_train_sha256': sha(M / 'outputs/sdfc_spatial_ablation_20261123/ablate_train.py'),

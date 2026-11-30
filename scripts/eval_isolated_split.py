@@ -19,7 +19,7 @@ OUT = M / 'outputs/sdfc_eaai_followup_20261124'
 SE = OUT / 'sealed_eval'
 SE.mkdir(parents=True, exist_ok=True)
 sys.path[:0] = [str(M / 'src'), str(M / 'outputs/sdfc_external_20261122'), str(M / 'outputs/sdfc_research_round2_20261122')]
-from maritime_robust.degradations import corrupt  # noqa: E402
+from prism.degradations import corrupt  # noqa: E402
 from online_pair_control import seed  # noqa: E402
 
 CHAINS = {'haze3_then_glare3': [('haze', 3), ('glare', 3)],
@@ -29,8 +29,8 @@ CHAINS = {'haze3_then_glare3': [('haze', 3), ('glare', 3)],
 WEATHER = [f'{k}_{v}' for k in ('haze', 'cloud', 'glare') for v in (3, 5)]
 CONDS = ['clean'] + WEATHER + list(CHAINS)
 RUNS = {'clean': 'fgsrcs_clean_s{s}_20ep_official',
-        'sdfc': 'fgsrcs_sdfc_s{s}_20ep_official',
-        'sdfc1': 'fgsrcs_sdfc1_s{s}_20ep_official'}
+        'prism': 'fgsrcs_sdfc_s{s}_20ep_official',
+        'prism1': 'fgsrcs_sdfc1_s{s}_20ep_official'}
 CHUNK = 256
 
 
@@ -120,7 +120,7 @@ def main():
                         sample_ids=np.array([r['sample_id'] for r in rows]),
                         **{f'{k}|{c}': preds[k][c] for k in preds for c in CONDS})
     agg = []
-    for arm in ('clean', 'sdfc', 'sdfc1'):
+    for arm in ('clean', 'prism', 'prism1'):
         sub = [r for r in recs if r['arm'] == arm]
         if not sub:
             continue

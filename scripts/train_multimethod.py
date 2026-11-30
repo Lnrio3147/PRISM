@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Experiment C: FGSRCS protocol-matched comparison, and the matching FGSC-23 baselines.
 
-Arms: clean | sdfc | augmix_jsd | prime_ce | layermix
+Arms: clean | prism | augmix_jsd | prime_ce | layermix
 Datasets: fgsrcs (17 classes, Fit 2585 / Val 863) | fgsc23 (23 classes, Fit 2769 / Val 486)
 
 Same backbone/optimizer/budget/selection as the locked ResNet-50 20-epoch protocol.
@@ -26,11 +26,11 @@ RUNS = OUT / 'runs'
 sys.path[:0] = [str(M / 'src'), str(EXT),
                 str(M / 'outputs/sdfc_comparison_completion_20261122'),
                 str(M / 'outputs/sdfc_research_round2_20261122')]
-from maritime_robust.t0_field import T0FieldAugment, BANK_SHA256  # noqa: E402
-from maritime_robust.degradations import corrupt  # noqa: E402
+from prism.render import PRISMCompositor, FIELD_BANK_SHA256  # noqa: E402
+from prism.degradations import corrupt  # noqa: E402
 from online_pair_control import seed, rectangle  # noqa: E402
 
-ARMS = ['clean', 'sdfc', 'sdfc1', 'augmix_jsd', 'prime_ce', 'layermix']
+ARMS = ['clean', 'prism', 'prism1', 'augmix_jsd', 'prime_ce', 'layermix']
 CHAINS = {'haze3_then_glare3': [['haze', 3], ['glare', 3]],
           'glare3_then_haze3': [['glare', 3], ['haze', 3]],
           'cloud3_then_glare3': [['cloud', 3], ['glare', 3]],
@@ -105,8 +105,8 @@ def build_ops(arm):
     if arm == 'layermix':
         m = load_module('c_layermix', M / 'outputs/sdfc_comparison_completion_20261122/layermix_adapter.py')
         return (m.make_layermix(), m.apply_layermix)
-    if arm in ('sdfc', 'sdfc1'):
-        return T0FieldAugment(device='cpu', expect_sha256=BANK_SHA256)
+    if arm in ('prism', 'prism1'):
+        return PRISMCompositor(device='cpu', expect_sha256=FIELD_BANK_SHA256)
     return None
 
 
@@ -118,8 +118,8 @@ def augment(x, ids, arm, op, s, ep, view=0):
     if arm == 'clean':
         return x
     z = x.clone()
-    if arm in ('sdfc', 'sdfc1'):
-        nf = 2 if arm == 'sdfc' else 1
+    if arm in ('prism', 'prism1'):
+        nf = 2 if arm == 'prism' else 1
         for j, i in enumerate(ids):
             if np.random.default_rng(seed(s, ep, int(i), 'gate')).random() < .5:
                 z[j:j + 1] = op.render(x[j:j + 1], torch.Generator().manual_seed(
@@ -207,8 +207,8 @@ def main(a):
 
     op = build_ops(a.arm)
     save(out / 'protocol.json', dict(dataset=a.dataset, arm=a.arm, seed=a.seed, epochs=a.epochs, tag=tag,
-                                     nclass=nclass, fit=len(fit), val=len(val), gate=.5, fields=(2 if a.arm == 'sdfc' else 1 if a.arm == 'sdfc1' else 0),
-                                     bank_sha256=BANK_SHA256 if a.arm in ('sdfc', 'sdfc1') else None,
+                                     nclass=nclass, fit=len(fit), val=len(val), gate=.5, fields=(2 if a.arm == 'prism' else 1 if a.arm == 'prism1' else 0),
+                                     bank_sha256=FIELD_BANK_SHA256 if a.arm in ('prism', 'prism1') else None,
                                      pretrained=str(wpath), pretrained_sha256=sha(wpath),
                                      initial_state_sha256=init, runner_sha256=sha(__file__),
                                      conditions=CONDS, weather_root=991, compound_root=23991,

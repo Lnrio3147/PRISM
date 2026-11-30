@@ -16,9 +16,9 @@ CASES = ['A01', 'A02', 'A04']
 SEEDS = [17, 29, 43]
 MAIN = 17
 sys.path[:0] = [str(M / 'src'), str(EXT), str(M / 'outputs/sdfc_comparison_completion_20261122')]
-from maritime_robust.t0_field import T0FieldAugment, BANK_SHA256  # noqa: E402
-from maritime_robust.cifar_field_estimator import gaussian_kernels  # noqa: E402
-from maritime_robust.t0_field import load_bank, DEFAULT_BANK  # noqa: E402
+from prism.render import PRISMCompositor, FIELD_BANK_SHA256  # noqa: E402
+from prism.kernels import gaussian_kernels  # noqa: E402
+from prism.render import load_bank, DEFAULT_FIELD_BANK  # noqa: E402
 
 
 def sha(p):
@@ -73,7 +73,7 @@ def build():
         ops['layermix'] = (m.make_layermix(), m.apply_layermix)
     except Exception as e:
         ops['layermix'] = e
-    ops['sdfc'] = T0FieldAugment(device='cpu', expect_sha256=BANK_SHA256)
+    ops['prism'] = PRISMCompositor(device='cpu', expect_sha256=FIELD_BANK_SHA256)
     return ops
 
 
@@ -82,8 +82,8 @@ def sd(*v):
 
 
 def sdfc_render(op, x, fields, seed):
-    """Replicate T0FieldAugment.render while capturing fields and stage intermediates."""
-    bank = load_bank(DEFAULT_BANK, BANK_SHA256)
+    """Replicate PRISMCompositor.render while capturing fields and stage intermediates."""
+    bank = load_bank(DEFAULT_FIELD_BANK, FIELD_BANK_SHA256)
     k = torch.as_tensor(bank['K']); n = torch.as_tensor(bank['N']); sg = torch.as_tensor(bank['sigma'])
     ker = gaussian_kernels(torch.as_tensor(bank['blur']))
     g = torch.Generator().manual_seed(seed)
@@ -112,13 +112,13 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     ops = build()
     rows, cfg = [], {'seeds': SEEDS, 'main_seed': MAIN, 'input': 'restored_proxy.png resized 224 bilinear',
-                     'bank_sha256': BANK_SHA256, 'methods': {}, 'failures': {}}
+                     'bank_sha256': FIELD_BANK_SHA256, 'methods': {}, 'failures': {}}
     for k, v in ops.items():
         cfg['methods'][k] = ('unavailable' if isinstance(v, Exception) else
                              'torchvision AugMix s3 w3 d-1 a1 all_ops=False' if k == 'augmix' else
                              'author LadderMix adapter' if k == 'layermix' else
                              'vendored PRIME, no JSD, ImageNet operator settings' if k == 'prime' else
-                             'T0FieldAugment, p forced 1, fields 1/2')
+                             'PRISMCompositor, p forced 1, fields 1/2')
         if isinstance(v, Exception):
             cfg['failures'][k] = repr(v)
     tiles = []
@@ -168,7 +168,7 @@ def main():
                 cfg['failures'][f'prime_{case}_{seed}'] = repr(e)
             for fld, nm in ((1, 'SDFC_single_stage'), (2, 'SDFC_two_stage')):
                 try:
-                    z, rec = sdfc_render(ops['sdfc'], x, fld, sd(case, seed, 'sdfc', fld))
+                    z, rec = sdfc_render(ops['prism'], x, fld, sd(case, seed, 'prism', fld))
                     save_img(z, outdir / f'{nm.lower()}_{tag}.png')
                     np.savez_compressed(outdir / f'{nm.lower()}_{tag}_fields.npz',
                                         fields=fld, seed=rec['seed'],
@@ -181,8 +181,8 @@ def main():
         tiles.append((f'{case} AugMix s17', Image.open(outdir / 'augmix_s17.png')))
         tiles.append((f'{case} LadderMix s17', Image.open(outdir / 'layermix_s17.png')))
         tiles.append((f'{case} PRIME s17', Image.open(outdir / 'prime_s17.png')))
-        tiles.append((f'{case} SDFC 1-stage s17', Image.open(outdir / 'sdfc_single_stage_s17.png')))
-        tiles.append((f'{case} SDFC 2-stage s17', Image.open(outdir / 'sdfc_two_stage_s17.png')))
+        tiles.append((f'{case} PRISM 1-stage s17', Image.open(outdir / 'sdfc_single_stage_s17.png')))
+        tiles.append((f'{case} PRISM 2-stage s17', Image.open(outdir / 'sdfc_two_stage_s17.png')))
     with open(OUT / 'manifest.csv', 'w', newline='') as f:
         w = csv.DictWriter(f, fieldnames=['case', 'method', 'seed', 'file', 'is_main', 'note', 'sha256'])
         w.writeheader()
@@ -209,9 +209,9 @@ def main():
         'resized to 224x224 with bilinear interpolation (same preprocessing as training).\n\n'
         f'Seeds: {SEEDS} (main figure seed = {MAIN}); every seed is kept.\n\n'
         'Methods: AugMix (torchvision s3/w3/d-1), LadderMix (author adapter + bank; code alias `layermix`), '
-        'PRIME (vendored official operator, CE recipe, no JSD), SDFC single-stage and two-stage '
+        'PRIME (vendored official operator, CE recipe, no JSD), PRISM single-stage and two-stage '
         '(frozen bank, p forced to 1 for visualisation; training uses p=0.5).\n\n'
-        'SDFC fields and stage intermediates (K, N, 11x11 kernel, sigma, after-blur, after-K/N, after-noise) '
+        'PRISM fields and stage intermediates (K, N, 11x11 kernel, sigma, after-blur, after-K/N, after-noise) '
         'are stored per case/seed in `<method>_s<seed>_fields.npz`.\n\n'
         'No sharpening, colour grading or beautification was applied; the real degraded images are copied '
         'unchanged. No parameter was fitted to the real degraded image.\n', encoding='utf-8')

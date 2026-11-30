@@ -1,8 +1,8 @@
-"""T0: the frozen continuous random-field augmentation.
+"""PRISM: the frozen continuous random-field augmentation.
 
 This is the method body used by the final FGSC-23 deliverable.  It is *not* a
 new algorithm: the prior, the compositor and the bank construction are the
-frozen ones from ``maritime_robust.cifar_fields`` / ``scripts/maritime_main.py``
+frozen ones from ``prism.fields`` / the internal training harness
 and ``scripts/fgsc23_fields.py`` (stage ``prior``).  The module only exposes
 them behind a stable, importable API.
 
@@ -21,9 +21,9 @@ Frozen configuration (``runs_fgsc23_ncf/fields/t0_bank.npz``)::
 
 Rendering parity
 ----------------
-``T0FieldAugment.render`` reproduces ``scripts/maritime_main.FieldBank.apply``
+``PRISMCompositor.render`` reproduces ``scripts/maritime_main.FieldBank.apply``
 bit for bit for the same bank, input tensor and ``torch.Generator``; the test
-suite in ``tests/test_t0_field.py`` asserts this against the frozen script.
+suite in ``tests/test_render.py`` asserts this against the frozen script.
 """
 from __future__ import annotations
 
@@ -33,16 +33,16 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from .cifar_field_estimator import gaussian_kernels
-from .cifar_fields import sample_degradation
+from .kernels import gaussian_kernels
+from .fields import sample_degradation
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_BANK = PROJECT_ROOT / "runs_fgsc23_ncf/fields/t0_bank.npz"
+DEFAULT_FIELD_BANK = PROJECT_ROOT / "runs_fgsc23_ncf/fields/t0_bank.npz"
 
 PRIOR = {"grid": 32, "seed": 17, "n_fields": 1440,
          "families": 3, "severities": 5}
 AUGMENT = {"probability": 0.5, "fields_composed": 2, "repeats": 1}
-BANK_SHA256 = "4e8db74cf42b2dab5098dd75fe4e514889980f18e98162f3308b6ee8b08ae4ec"
+FIELD_BANK_SHA256 = "4e8db74cf42b2dab5098dd75fe4e514889980f18e98162f3308b6ee8b08ae4ec"
 IMAGE_SIZE = 224
 
 
@@ -55,7 +55,7 @@ def is_identity(k: np.ndarray, n: np.ndarray, sigma: float) -> bool:
 def sample_prior_fields(seed: int = PRIOR["seed"], n_fields: int = PRIOR["n_fields"],
                         grid: int = PRIOR["grid"],
                         redraw_identity: bool = True) -> dict[str, np.ndarray]:
-    """Draw the frozen T0 bank from the continuous prior.
+    """Draw the frozen PRISM bank from the continuous prior.
 
     Identical to ``scripts/fgsc23_fields.py: stage_prior``: one draw per field,
     the identity branch redrawn, ``lambda = 1`` (no strength matching).  The
@@ -93,23 +93,23 @@ def save_bank(bank: dict[str, np.ndarray], path: str | Path) -> str:
     return sha256_file(path)
 
 
-def load_bank(path: str | Path = DEFAULT_BANK,
+def load_bank(path: str | Path = DEFAULT_FIELD_BANK,
               expect_sha256: str | None = None) -> dict[str, np.ndarray]:
     path = Path(path)
     if not path.is_file():
-        raise FileNotFoundError(f"T0 field bank missing: {path}")
+        raise FileNotFoundError(f"PRISM field bank missing: {path}")
     if expect_sha256 is not None:
         actual = sha256_file(path)
         if actual != expect_sha256:
-            raise ValueError(f"T0 field bank SHA-256 mismatch: expected "
+            raise ValueError(f"PRISM field bank SHA-256 mismatch: expected "
                              f"{expect_sha256}, got {actual} ({path})")
     with np.load(path) as d:
         missing = {"K", "N", "sigma", "blur"} - set(d.files)
         if missing:
-            raise ValueError(f"T0 field bank {path} lacks {sorted(missing)}")
+            raise ValueError(f"PRISM field bank {path} lacks {sorted(missing)}")
         bank = {k: d[k].astype(np.float32) for k in ("K", "N", "sigma", "blur")}
     if bank["K"].ndim != 4 or bank["N"].ndim != 4:
-        raise ValueError("T0 field bank arrays must be (F, 1, h, w) and (F, 3, h, w)")
+        raise ValueError("PRISM field bank arrays must be (F, 1, h, w) and (F, 3, h, w)")
     return bank
 
 
@@ -124,15 +124,15 @@ def bank_checksum(bank: dict[str, np.ndarray]) -> str:
 
 
 # --------------------------------------------------------------- renderer ---
-class T0FieldAugment:
-    """Frozen T0 augmentation: sample two bank fields and compose them.
+class PRISMCompositor:
+    """Frozen PRISM augmentation: sample two bank fields and compose them.
 
     ``render`` is the training-time operator; ``degrade_array`` / ``degrade_pil``
     are the deterministic single-image entry points (same seed -> same output).
     """
 
     def __init__(self, bank: dict[str, np.ndarray] | None = None,
-                 bank_path: str | Path = DEFAULT_BANK, device: str = "cpu",
+                 bank_path: str | Path = DEFAULT_FIELD_BANK, device: str = "cpu",
                  expect_sha256: str | None = None):
         self.device = torch.device(device)
         self.bank = bank if bank is not None else load_bank(bank_path, expect_sha256)
@@ -204,17 +204,17 @@ class T0FieldAugment:
         return Image.fromarray((np.clip(out, 0, 1) * 255).round().astype(np.uint8))
 
 
-def build_default_bank(path: str | Path = DEFAULT_BANK) -> str:
-    """Regenerate the frozen T0 bank and write it; returns its SHA-256."""
+def build_default_bank(path: str | Path = DEFAULT_FIELD_BANK) -> str:
+    """Regenerate the frozen PRISM bank and write it; returns its SHA-256."""
     return save_bank(sample_prior_fields(), path)
 
 
-def load_default_augment(device: str = "cpu") -> T0FieldAugment:
+def load_default_augment(device: str = "cpu") -> PRISMCompositor:
     """Convenience entry point for the shipped bank."""
-    return T0FieldAugment(bank_path=DEFAULT_BANK, device=device)
+    return PRISMCompositor(bank_path=DEFAULT_FIELD_BANK, device=device)
 
 
-__all__ = ["PRIOR", "AUGMENT", "BANK_SHA256", "DEFAULT_BANK", "IMAGE_SIZE",
+__all__ = ["PRIOR", "AUGMENT", "FIELD_BANK_SHA256", "DEFAULT_FIELD_BANK", "IMAGE_SIZE",
            "sample_prior_fields", "load_bank", "save_bank", "bank_checksum",
-           "sha256_file", "is_identity", "T0FieldAugment", "build_default_bank",
+           "sha256_file", "is_identity", "PRISMCompositor", "build_default_bank",
            "load_default_augment"]

@@ -14,7 +14,7 @@ Everything is deterministic given an explicit numpy Generator.  The phase docume
 (docs/FGSC23_PREREG.md) freeze this module: the constants, the pair list, the order
 inside a pair (first listed family first), the input size, and the resize filter.
 
-    from maritime_robust.ship_degradations import CONDITIONS, degrade
+    from prism.conditions import CONDITIONS, degrade
     y = degrade(image_float_224, "fog+gaussian_noise", severity=3, rng=rng)
 
 Synthetic only: this protocol says nothing about real maritime weather.

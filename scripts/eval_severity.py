@@ -19,7 +19,7 @@ S = OUT / 'severity'
 S.mkdir(parents=True, exist_ok=True)
 sys.path[:0] = [str(M / 'src'), str(M / 'outputs/sdfc_external_20261122')]
 import run_external as b  # noqa: E402
-from maritime_robust.degradations import corrupt  # noqa: E402
+from prism.degradations import corrupt  # noqa: E402
 from online_pair_control import seed  # noqa: E402
 
 SEVS = [1, 2, 3, 4, 5]
@@ -27,13 +27,13 @@ FAMS = ['haze', 'cloud', 'glare']
 CONDS = [f'{f}_{v}' for f in FAMS for v in SEVS]
 
 FG23 = {'clean': 'outputs/sdfc_recent_20261122/backbones/resnet50_clean_s{s}_20ep',
-        'sdfc': 'outputs/sdfc_recent_20261122/backbones/resnet50_sdfc_s{s}_20ep',
+        'prism': 'outputs/sdfc_recent_20261122/backbones/resnet50_sdfc_s{s}_20ep',
         'spatial1': 'outputs/sdfc_spatial_ablation_20261123/runs/spatial1_s{s}_20ep',
         'augmix_jsd': 'outputs/sdfc_eaai_followup_20261124/runs/fgsc23_augmix_jsd_s{s}_20ep_official',
         'prime_ce': 'outputs/sdfc_eaai_followup_20261124/runs/fgsc23_prime_ce_s{s}_20ep_official'}
 FG = {'clean': 'outputs/sdfc_eaai_followup_20261124/runs/fgsrcs_clean_s{s}_20ep_official',
-      'sdfc': 'outputs/sdfc_eaai_followup_20261124/runs/fgsrcs_sdfc_s{s}_20ep_official',
-      'sdfc1': 'outputs/sdfc_eaai_followup_20261124/runs/fgsrcs_sdfc1_s{s}_20ep_official',
+      'prism': 'outputs/sdfc_eaai_followup_20261124/runs/fgsrcs_sdfc_s{s}_20ep_official',
+      'prism1': 'outputs/sdfc_eaai_followup_20261124/runs/fgsrcs_sdfc1_s{s}_20ep_official',
       'augmix_jsd': 'outputs/sdfc_eaai_followup_20261124/runs/fgsrcs_augmix_jsd_s{s}_20ep_official',
       'prime_ce': 'outputs/sdfc_eaai_followup_20261124/runs/fgsrcs_prime_ce_s{s}_20ep_official',
       'layermix': 'outputs/sdfc_eaai_followup_20261124/runs/fgsrcs_layermix_s{s}_20ep_official'}

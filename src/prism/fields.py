@@ -5,7 +5,7 @@ gain ``K`` in [0, 1] and an additive field ``N``. The point of the
 representation is that families are *regions* of a continuous space rather than
 enumeration items, so a prior over (K, N) can in principle cover a family it was
 never told about. Whether it actually can is the question the capacity probe in
-``scripts/cifar_field_probe.py`` answers, before any of the module is built.
+the original field-capacity probe answers, before any of the module is built.
 
 Nothing here is a method yet: this file holds the prior, the compositor and the
 fitter, all of which are measured by the probe.

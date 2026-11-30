@@ -45,8 +45,8 @@ docs/                method and protocol notes
 ```bash
 pip install -r requirements.txt
 python - <<'PY'
-from prism import T0FieldAugment
-aug = T0FieldAugment()                       # loads the frozen 1440-field bank
+from prism import PRISMCompositor
+aug = PRISMCompositor()                       # loads the frozen 1440-field bank
 out = aug.degrade_pil(image, seed=17)        # deterministic given the seed
 PY
 ```
@@ -54,8 +54,8 @@ PY
 Training and evaluation entry points (single GPU, ResNet-50, 20 epochs):
 
 ```bash
-python scripts/train_compare.py --dataset fgsrcs --arm sdfc  --seed 17 --epochs 20
-python scripts/train_compare.py --dataset fgsrcs --arm sdfc1 --seed 17 --epochs 20   # one stage
+python scripts/train_compare.py --dataset fgsrcs --arm prism  --seed 17 --epochs 20
+python scripts/train_compare.py --dataset fgsrcs --arm prism1 --seed 17 --epochs 20   # one stage
 python scripts/eval_sealed.py          # source-group-isolated evaluation
 python scripts/eval_severity.py        # severity 1-5 curves (haze / cloud / glare)
 python scripts/calibrate_strength.py   # Fit-only PSNR strength matching (no Val)
@@ -91,6 +91,6 @@ Code: MIT. Datasets retain their original licenses.
 
 ## Tests
 
-`tests/test_t0_field.py` verifies that the renderer reproduces the frozen field-bank
+`tests/test_render.py` verifies that the renderer reproduces the frozen field-bank
 reference bit for bit. It needs the frozen bank (`t0_bank.npz`, SHA-256 `4e8db74c…`),
 which is **not** redistributed; place it at `runs_fgsc23_ncf/fields/t0_bank.npz`.

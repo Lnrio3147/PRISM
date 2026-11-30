@@ -1,6 +1,6 @@
 """Phase 1 of docs/MODULE_NCF.md: estimate a corruption field from one image.
 
-The phase-0 probe (``scripts/cifar_field_probe.py``) showed the representation is
+The phase-0 probe (the original field-capacity probe) showed the representation is
 expressive but content-entangled: fitting (K, N) per image with the clean image
 known reaches ~40 dB in sample, and applying that field to a different image is
 *worse* than doing nothing. A field fitted to one picture describes that picture,
@@ -9,7 +9,7 @@ not the degradation.
 So the field must be estimated by something that has seen many contents under
 many fields and is therefore forced to put content in the image path and
 degradation in the field path. That is this network. It is trained on the
-continuous prior of ``cifar_fields.sample_field``, never on the named families,
+continuous prior of ``fields.sample_field``, never on the named families,
 so the held-out-family test later stays clean.
 
 The transfer evaluation is the only honest one: estimate on image *i*, apply the
@@ -130,7 +130,7 @@ def gaussian_kernels(params: torch.Tensor, size: int = 11) -> torch.Tensor:
     sigma pair yields a delta kernel (no blur).
     """
     import numpy as np
-    from .cifar_fields import gaussian_kernel
+    from .fields import gaussian_kernel
     ks = [gaussian_kernel(p.detach().cpu().numpy(), size) for p in params]
     return torch.from_numpy(np.stack(ks)).unsqueeze(1).to(params.device, torch.float32)
 
@@ -187,7 +187,7 @@ def estimate_loss(estimator, x_deg, x_clean, k_true=None, n_true=None,
     Kept for reference: this objective is *degenerate*. One equation per pixel,
     four unknowns — ``K = 0, N = x_deg`` reconstructs any target exactly, so a
     network trained on it learns to copy the input and transfer is worse than
-    doing nothing (measured: `scripts/cifar_field_diagnose.py`). Use
+    doing nothing (measured: an earlier estimator diagnostic). Use
     :func:`equivariance_loss` instead.
     """
     k, n = estimator(x_deg)

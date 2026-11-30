@@ -2,7 +2,7 @@
 """A-2 runner: strength-matched K/N arms on the locked protocol.
 
 Wraps eaai_kn_runner (v1, used unchanged for experiment A) and adds matched arms:
-  indepkn_m  Independent-KN with Fit-calibrated PSNR quantile matching vs SDFC
+  indepkn_m  Independent-KN with Fit-calibrated PSNR quantile matching vs PRISM
   nonly_m    N-only with the same matching
 """
 import argparse, json, sys
@@ -16,15 +16,15 @@ OUT = M / 'outputs/sdfc_eaai_followup_20261124'
 sys.path[:0] = [str(OUT / 'scripts'), str(M / 'src'), str(M / 'outputs/sdfc_external_20261122'),
                 str(M / 'outputs/sdfc_spatial_ablation_20261123')]
 import eaai_kn_runner as k1  # noqa: E402
-from maritime_robust.t0_field import load_bank, BANK_SHA256, DEFAULT_BANK  # noqa: E402
-from maritime_robust.cifar_field_estimator import gaussian_kernels  # noqa: E402
+from prism.render import load_bank, FIELD_BANK_SHA256, DEFAULT_FIELD_BANK  # noqa: E402
+from prism.kernels import gaussian_kernels  # noqa: E402
 
 LOCK = json.load(open(OUT / 'A2_matching/matching_lock.json'))
 MATCHED = {'indepkn_m': 'indepkn', 'nonly_m': 'nonly'}
 
 
 class MatchedField(k1.KNField):
-    """K/N variant whose per-sample strength is rescaled to match the SDFC PSNR distribution."""
+    """K/N variant whose per-sample strength is rescaled to match the PRISM PSNR distribution."""
 
     def __init__(self, mode, lut, perm=None):
         super().__init__(mode, perm)
@@ -76,7 +76,7 @@ class MatchedField(k1.KNField):
 def factory(arm):
     if arm in MATCHED:
         key = MATCHED[arm]
-        n = int(load_bank(DEFAULT_BANK, BANK_SHA256)['K'].shape[0])
+        n = int(load_bank(DEFAULT_FIELD_BANK, FIELD_BANK_SHA256)['K'].shape[0])
         perm = torch.as_tensor(np.random.default_rng(k1.PERM_SEED).permutation(n))
         return MatchedField(key, LOCK['lookups'][key], perm if key == 'indepkn' else None)
     return k1.build_operator(arm)
