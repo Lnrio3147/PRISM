@@ -88,3 +88,9 @@ The evaluation split is source-image isolated but was previously used by earlier
 ## License
 
 Code: MIT. Datasets retain their original licenses.
+
+## Tests
+
+`tests/test_t0_field.py` verifies that the renderer reproduces the frozen field-bank
+reference bit for bit. It needs the frozen bank (`t0_bank.npz`, SHA-256 `4e8db74c…`),
+which is **not** redistributed; place it at `runs_fgsc23_ncf/fields/t0_bank.npz`.
