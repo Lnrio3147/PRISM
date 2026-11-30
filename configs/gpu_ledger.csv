@@ -1,0 +1,6 @@
+category,seconds,hours,note
+new_training,19349.314908742905,5.3748096968730295,"36 formal runs generated in this round (A 12, A-2 3, C 15 incl. single-stage 3, FGSC-23 6)"
+historical_reuse,2609.786684036255,0.7249407455656264,6 archived checkpoints reused (clean/sdfc x 3 seeds); training happened earlier
+smoke_parity,118.05314135551453,0.0327925392654207,11 smoke/parity runs (1 epoch or 48-image subset)
+inference_sealed,0,0.0,"7,739 sealed crops x 11 conditions x 9 checkpoints (wall time, includes rendering)"
+inference_severity,0,0,severity curve computed from cached/archived predictions plus 9 new conditions
