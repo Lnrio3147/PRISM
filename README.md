@@ -43,11 +43,13 @@ docs/                method and protocol notes
 ## Quick start
 
 ```bash
-pip install -r requirements.txt
-python - <<'PY'
-from prism import PRISMCompositor
-aug = PRISMCompositor()                       # loads the frozen 1440-field bank
-out = aug.degrade_pil(image, seed=17)        # deterministic given the seed
+PYTHONPATH=src python - <<'PY'
+from PIL import Image
+from prism import PRISMCompositor, sample_prior_fields
+
+image = Image.new('RGB', (32, 32), (100, 140, 180))
+aug = PRISMCompositor(bank=sample_prior_fields())
+aug.degrade_pil(image, seed=17, probability=1.0).save('prism_demo.png')
 PY
 ```
 
